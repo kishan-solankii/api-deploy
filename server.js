@@ -1,4 +1,4 @@
-require('dotenv').config();
+
 const express = require('express');
 const { Pool } = require('pg');
 const bcrypt = require('bcrypt');
@@ -20,6 +20,19 @@ const JWT_SECRET = process.env.JWT_SECRET || 'change-this-secret-in-render';
 // Store logged-out tokens in memory (use Redis or a DB table for production)
 const blacklistedTokens = new Set();
 
+// Auto-create 'users' table in Neon on startup
+async function initDB() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(100),
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  console.log('Users table ready');
+}
 initDB().catch(console.error);
 
 // Middleware: Verify JWT Token & check if logged out
